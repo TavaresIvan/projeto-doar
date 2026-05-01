@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'transparency' => [
+        'token' => env('TRANSPARENCY_TOKEN'),
+        'url'   => 'https://api.portaldatransparencia.gov.br/api-de-dados',
+    ],
+
 ];

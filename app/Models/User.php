@@ -8,6 +8,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use App\Enums\ProfileType;
 use App\Models\Address;
+use App\Models\Strike;
 
 class User extends Authenticatable
 {
@@ -61,5 +62,18 @@ class User extends Authenticatable
     public function address(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(Address::class);
+    }
+
+    public function strikes()
+    {
+        return $this->hasMany(Strike::class);
+    }
+
+    /**
+     * Helper elegante para saber se o usuário está banido
+     */
+    public function isBanned(): bool
+    {
+        return $this->strikes()->count() >= 3;
     }
 }

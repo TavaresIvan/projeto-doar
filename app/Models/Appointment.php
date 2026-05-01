@@ -17,13 +17,19 @@ class Appointment extends Model
      * Atributos que podem ser preenchidos via requisição (Mass Assignment).
      */
     protected $fillable = [
-        'volunteer_id',
         'recipient_id',
+        'volunteer_id',
+        'category_id',
         'address_id',
         'service_name',
         'service_date',
         'service_time',
+        'urgency_level',
+        'estimated_hours',
         'status',
+        'vulnerability_score',
+        'estimated_social_value',
+        'gov_synced_at',
     ];
 
     /**
@@ -41,6 +47,7 @@ class Appointment extends Model
     protected $casts = [
         'service_date' => 'date',
         'status' => AppointmentStatus::class,
+        'gov_synced_at' => 'datetime',
     ];
 
     /**
@@ -74,5 +81,13 @@ class Appointment extends Model
     public function ratings(): HasMany
     {
         return $this->hasMany(Rating::class);
+    }
+
+    /**
+     * Relacionamento: O serviço pertence a uma Categoria.
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 }

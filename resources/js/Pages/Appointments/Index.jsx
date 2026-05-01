@@ -1,17 +1,29 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router } from '@inertiajs/react';
-import { Calendar, Clock, MapPin, Trash2, User, RefreshCw, CheckCircle, SquareCheckBig } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Calendar, Clock, MapPin, Trash2, User, RefreshCw, CheckCircle, SquareCheckBig, CalendarPlus } from 'lucide-react';
 import { useState } from 'react';
 import RatingModal from '@/Components/RatingModal';
+import Modal from '@/Components/Modal';
+import InputLabel from '@/Components/InputLabel';
+import TextInput from '@/Components/TextInput';
+import InputError from '@/Components/InputError';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 
 export default function Index({ auth, appointments, status }) {
     const isVolunteer = auth.user.profile_type === 'volunteer';
 
     const [selectedAppointment, setSelectedAppointment] = useState(null);
+    const [schedulingAppointment, setSchedulingAppointment] = useState(null); // Estado do Modal de Agendamento
+
+    // Formulário para enviar a nova data e hora
+    const { data, setData, patch, processing, errors, reset, clearErrors } = useForm({
+        service_date: '',
+        service_time: '',
+    });
 
     const handleCancel = (id) => {
-        // RN015: Confirmação antes de cancelar
-        if (confirm('Deseja realmente cancelar esse serviço?')) {
+        if (confirm('Deseja realmente cancelar esta solicitação?')) {
             router.patch(route('appointments.cancel', id));
         }
     };
@@ -20,138 +32,239 @@ export default function Index({ auth, appointments, status }) {
         router.patch(route('appointments.reactivate', id));
     };
 
-    const appointment_status = [
-        { value: 'available', label: 'Disponível', cite: 459 },
-        { value: 'booked', label: 'Agendado', cite: 406 },
-        { value: 'canceled', label: 'Cancelado', cite: 361 },
-        { value: 'completed', label: 'Concluído', cite: 361 },
-    ];
+    // Abre o modal e limpa sujeiras de tentativas anteriores
+    const openScheduleModal = (appointment) => {
+        clearErrors();
+        reset();
+        setSchedulingAppointment(appointment);
+    };
+
+    // Dispara a requisição para o backend
+    const submitSchedule = (e) => {
+        e.preventDefault();
+        patch(route('appointments.schedule', schedulingAppointment.id), {
+            onSuccess: () => setSchedulingAppointment(null),
+        });
+    };
+
+    const appointment_status = {
+        pending: { label: 'No Mural', color: 'bg-yellow-100 text-yellow-800' },
+        matched: { label: 'Em Atendimento', color: 'bg-blue-100 text-blue-800' },
+        canceled: { label: 'Cancelado', color: 'bg-red-100 text-red-800' },
+        completed: { label: 'Concluído', color: 'bg-green-100 text-green-800' },
+    };
 
     return (
         <AuthenticatedLayout
             user={auth.user}
-            header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Minhas Agendas</h2>}
+            header={<h2 className="font-semibold text-xl text-gray-800 leading-tight">Meus Pedidos</h2>}
         >
-            <Head title="Minhas Agendas" />
+            <Head title="Meus Pedidos" />
 
             <div className="py-12">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                    {/* Mensagem de Sucesso (MSG010 ou MSG016) */}
                     {status && (
                         <div className="mb-4 p-4 bg-green-100 text-green-700 rounded-lg shadow-sm font-medium">
                             {status}
                         </div>
                     )}
 
+                    <div className="flex justify-end mb-6">
+                        {!isVolunteer && (
+                            <Link
+                                href={route('requests.create')}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition"
+                            >
+                                + Nova Solicitação
+                            </Link>
+                        )}
+                        {isVolunteer && (
+                            <Link
+                                href={route('wall.index')}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition"
+                            >
+                                Ver Mural de Oportunidades
+                            </Link>
+                        )}
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {appointments.map((item) => (
-                            <div key={item.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                            <div key={item.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col justify-between">
                                 <div className="p-6">
                                     <div className="flex justify-between items-start mb-4">
                                         <h3 className="text-lg font-bold text-gray-900">{item.service_name}</h3>
-                                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${item.status === 'available' ? 'bg-green-100 text-green-700' :
-                                            item.status === 'booked' ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700'
-                                            }`}>
-                                            {appointment_status.find(status => status.value === item.status)?.label.toUpperCase() || 'DESCONHECIDO'}
+                                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${appointment_status[item.status]?.color || 'bg-gray-100 text-gray-800'}`}>
+                                            {appointment_status[item.status]?.label.toUpperCase() || 'DESCONHECIDO'}
                                         </span>
                                     </div>
 
                                     <div className="space-y-3 text-sm text-gray-600">
                                         <div className="flex items-center gap-2">
-                                            <Calendar size={16} className="text-blue-500" />
-                                            <span className="font-medium">
-                                                {new Date(item.service_date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                                                {" às "}
-                                                {item.service_time.substring(0, 5)}
+                                            <Calendar size={16} className={item.service_date ? "text-blue-500" : "text-gray-400"} />
+                                            <span className={item.service_date ? "font-medium" : "italic text-gray-400"}>
+                                                {item.service_date ? new Date(item.service_date).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'Data a combinar'}
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <Clock size={16} className="text-blue-500" />
-                                            {item.service_time}
+                                            <Clock size={16} className={item.service_time ? "text-blue-500" : "text-gray-400"} />
+                                            <span className={item.service_time ? "" : "italic text-gray-400"}>
+                                                {item.service_time ? item.service_time.substring(0, 5) : 'Horário a combinar'}
+                                            </span>
                                         </div>
+
                                         <div className="flex items-center gap-2">
                                             <MapPin size={16} className="text-blue-500" />
-                                            {item.address.city}, {item.address.state}
+                                            {item.address?.city}, {item.address?.state}
                                         </div>
-                                        <div className="flex items-center gap-2 pt-2 border-t border-gray-50">
+
+                                        <div className="flex items-center gap-2 pt-3 mt-3 border-t border-gray-50">
                                             <User size={16} className="text-gray-400" />
                                             <span className="text-sm font-medium text-gray-700">
-                                                {auth.user.profile_type === 'volunteer' ? (
-                                                    item.recipient
-                                                        ? `${item.recipient.name} (Beneficiado)`
-                                                        : <span className="text-orange-500 italic">Aguardando beneficiado...</span>
+                                                {isVolunteer ? (
+                                                    `Beneficiado: ${item.recipient?.name || 'Desconhecido'}`
                                                 ) : (
-                                                    `${item.volunteer.name} (Beneficente)`
+                                                    item.volunteer
+                                                        ? `Voluntário: ${item.volunteer.name}`
+                                                        : <span className="text-orange-500 italic">Aguardando voluntário...</span>
                                                 )}
                                             </span>
                                         </div>
                                     </div>
+                                </div>
 
-                                    {/* Ações: Cancelar (UC006) */}
-                                    {item.status !== 'canceled' && item.status !== 'completed' && (
-                                        <div className="mt-6 flex justify-end">
+                                <div className="p-6 pt-0 mt-auto">
+                                    <div className="flex flex-col gap-3">
+
+                                        {/* Botão de Definir Data (Só aparece se tiver voluntário e ainda não tiver data) */}
+                                        {item.status === 'matched' && !item.service_date && (
+                                            <button
+                                                onClick={() => openScheduleModal(item)}
+                                                className="w-full flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl font-bold hover:bg-indigo-100 transition"
+                                            >
+                                                <CalendarPlus size={18} />
+                                                Definir Data e Horário
+                                            </button>
+                                        )}
+
+                                        {/* Ações: Cancelar */}
+                                        {item.status !== 'canceled' && item.status !== 'completed' && (
                                             <button
                                                 onClick={() => handleCancel(item.id)}
-                                                className="flex items-center gap-2 text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
+                                                className="w-full flex items-center justify-center gap-2 py-2 text-red-600 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors border border-transparent hover:border-red-100"
                                             >
                                                 <Trash2 size={16} />
-                                                Cancelar Serviço
+                                                Cancelar Pedido
                                             </button>
-                                        </div>
-                                    )}
-                                    {/* Botão Reativar */}
-                                    {item.status === 'canceled' && (
-                                        <div className="mt-6 flex justify-end">
+                                        )}
+
+                                        {/* Botão Reativar */}
+                                        {item.status === 'canceled' && (
                                             <button
                                                 onClick={() => handleReactivate(item.id)}
-                                                className="flex items-center gap-2 text-green-600 hover:text-green-800 text-sm font-medium transition-colors font-bold"
+                                                className="w-full flex items-center justify-center gap-2 py-2 text-green-600 hover:bg-green-50 rounded-xl text-sm font-bold transition-colors border border-transparent hover:border-green-100"
                                             >
                                                 <RefreshCw size={16} />
-                                                Reativar Serviço
+                                                Reativar Pedido
                                             </button>
-                                        </div>
-                                    )}
-                                    {/* Botão Avaliar */}
-                                    {(item.status === 'booked' || item.status === 'completed') && !item.user_has_rated && (
-                                        <button
-                                            onClick={() => setSelectedAppointment(item)}
-                                            className="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-700 transition"
-                                        >
-                                            <CheckCircle size={18} />
-                                            {item.status === 'completed' ? 'Avaliar Serviço' : 'Concluir e Avaliar'}
-                                        </button>
-                                    )}
+                                        )}
 
-                                    {item.user_has_rated && (
-                                        <div className="mt-6 flex-1 flex items-center justify-center gap-2 py-2 text-sm font-medium text-green-600 bg-green-50 rounded-xl">
-                                            <span>Você já avaliou este serviço</span>
-                                            <SquareCheckBig size={18} />
-                                        </div>
-                                    )}
+                                        {/* Botão Avaliar (Só aparece se JÁ tiver data marcada) */}
+                                        {(item.status === 'matched' || item.status === 'completed') && item.service_date && !item.user_has_rated && (
+                                            <button
+                                                onClick={() => setSelectedAppointment(item)}
+                                                className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-700 transition"
+                                            >
+                                                <CheckCircle size={18} />
+                                                {item.status === 'completed' ? 'Avaliar Serviço' : 'Concluir e Avaliar'}
+                                            </button>
+                                        )}
+
+                                        {item.user_has_rated && (
+                                            <div className="w-full flex items-center justify-center gap-2 py-2 text-sm font-medium text-green-600 bg-green-50 rounded-xl">
+                                                <span>Serviço Avaliado</span>
+                                                <SquareCheckBig size={18} />
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         ))}
                     </div>
 
                     {appointments.length === 0 && (
-                        <div className="text-center py-12 bg-white rounded-2xl border-2 border-dashed border-gray-200">
-                            <p className="text-gray-500">Nenhum agendamento encontrado.</p>
-                            {isVolunteer && (
-                                <Link href={route('appointments.create')} className="text-blue-600 font-semibold hover:underline mt-2 inline-block">
-                                    Crie sua primeira agenda agora
+                        <div className="text-center py-12 bg-white rounded-2xl border-2 border-dashed border-gray-200 mt-6">
+                            <p className="text-gray-500 mb-2">Você ainda não tem nenhum pedido registrado.</p>
+                            {!isVolunteer ? (
+                                <Link href={route('requests.create')} className="text-indigo-600 font-semibold hover:underline mt-2 inline-block">
+                                    Peça ajuda agora mesmo
+                                </Link>
+                            ) : (
+                                <Link href={route('wall.index')} className="text-indigo-600 font-semibold hover:underline mt-2 inline-block">
+                                    Explore o mural e encontre alguém para ajudar
                                 </Link>
                             )}
                         </div>
                     )}
                 </div>
             </div>
-            {/* Renderização Condicional do Modal de Avaliação */}
+
             {selectedAppointment && (
                 <RatingModal
                     appointment={selectedAppointment}
                     onClose={() => setSelectedAppointment(null)}
                 />
             )}
+
+            {/* Modal de Agendamento */}
+            <Modal show={schedulingAppointment !== null} onClose={() => setSchedulingAppointment(null)}>
+                <form onSubmit={submitSchedule} className="p-6">
+                    <h2 className="text-lg font-bold text-gray-900 mb-2">
+                        Combinar Data e Horário
+                    </h2>
+                    <p className="text-sm text-gray-500 mb-6">
+                        Confirme os dados que você e o outro usuário combinaram pelo chat ou telefone.
+                    </p>
+
+                    <div className="space-y-4">
+                        <div>
+                            <InputLabel htmlFor="service_date" value="Data do Serviço" />
+                            <TextInput
+                                id="service_date"
+                                type="date"
+                                className="mt-1 block w-full"
+                                value={data.service_date}
+                                onChange={(e) => setData('service_date', e.target.value)}
+                                required
+                            />
+                            <InputError message={errors.service_date} className="mt-2" />
+                        </div>
+
+                        <div>
+                            <InputLabel htmlFor="service_time" value="Horário Estimado" />
+                            <TextInput
+                                id="service_time"
+                                type="time"
+                                className="mt-1 block w-full"
+                                value={data.service_time}
+                                onChange={(e) => setData('service_time', e.target.value)}
+                                required
+                            />
+                            <InputError message={errors.service_time} className="mt-2" />
+                        </div>
+                    </div>
+
+                    <div className="mt-8 flex justify-end gap-3">
+                        <SecondaryButton onClick={() => setSchedulingAppointment(null)}>
+                            Cancelar
+                        </SecondaryButton>
+                        <PrimaryButton disabled={processing} className="bg-indigo-600">
+                            Confirmar
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </Modal>
+
         </AuthenticatedLayout>
     );
 }

@@ -6,27 +6,44 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void {
+    public function up(): void
+    {
         Schema::create('appointments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('volunteer_id')->constrained('users');
-            $table->foreignId('recipient_id')->nullable()->constrained('users');
+
+            // 1. INVERSÃO DE PAPEIS
+            // Quem cria é o necessitado (obrigatório)
+            $table->foreignId('recipient_id')->constrained('users');
+
+            // O voluntário assume depois (nullable)
+            $table->foreignId('volunteer_id')->nullable()->constrained('users');
+
+            // 2. CATEGORIZAÇÃO E LOCAL
+            // Necessário para calcularmos o valor social e organizar o mural
+            $table->foreignId('category_id')->constrained();
             $table->foreignId('address_id')->constrained('addresses');
-            $table->string('service_name');
-            $table->date('service_date');
-            $table->time('service_time');
-            $table->string('status')->default('available');
+
+            // 3. DADOS DO SERVIÇO
+            $table->string('service_name'); // Ex: "Conserto de Chuveiro"
+
+            // Datas agora são 'nullable' porque o voluntário e o cidadão 
+            // podem combinar o melhor horário no chat após o match.
+            $table->date('service_date')->nullable();
+            $table->time('service_time')->nullable();
+
+            // 4. VARIÁVEIS DO ALGORITMO (Que usamos no nosso Job)
+            $table->string('urgency_level')->default('medium'); // low, medium, high
+            $table->integer('estimated_hours')->default(1);
+
+            // 5. STATUS DA MÁQUINA DE ESTADOS
+            // Muda de 'available' para 'pending' (Na fila aguardando match)
+            $table->string('status')->default('pending');
+
             $table->timestamps();
             $table->softDeletes();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('appointments');

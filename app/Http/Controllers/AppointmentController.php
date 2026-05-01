@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Services\AppointmentService;
 use App\Services\AddressService;
+use App\Jobs\ProcessServiceRequestVulnerability;
 use App\Models\Appointment;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -46,9 +47,15 @@ class AppointmentController extends Controller
         $data = $request->validated();
         $data['address_id'] = $address->id;
 
-        $appointmentService->create($data);
+        $appointment = $appointmentService->create($data);
 
-        return redirect()->route('appointments.index')->with('message', __('messages.MSG010', []));
+        // Dispara a consulta em segundo plano
+        ProcessServiceRequestVulnerability::dispatch($appointment);
+
+        return response()->json([
+            'message' => 'Pedido criado com sucesso! Analisando prioridade...',
+            'appointment' => $appointment
+        ], 201);
     }
 
     public function search(Request $request, AppointmentService $service): Response
@@ -75,5 +82,28 @@ class AppointmentController extends Controller
         // Usaremos uma nova mensagem MSG021
         return redirect()->route('appointments.index')
             ->with('message', __('messages.MSG022', []));
+    }
+
+    /**
+     * Define a data e hora combinadas para um pedido em andamento
+     */
+    public function schedule(Request $request, Appointment $appointment)
+    {
+        // Garante que só pode marcar data se o pedido estiver "matched"
+        if ($appointment->status->value !== 'matched') {
+            return back()->withErrors(['error' => 'Só é possível agendar serviços que já possuem um voluntário.']);
+        }
+
+        $validated = $request->validate([
+            'service_date' => 'required|date|after_or_equal:today',
+            'service_time' => 'required|date_format:H:i',
+        ]);
+
+        $appointment->update([
+            'service_date' => $validated['service_date'],
+            'service_time' => $validated['service_time'],
+        ]);
+
+        return back()->with('message', 'Data e hora marcadas com sucesso!');
     }
 }
