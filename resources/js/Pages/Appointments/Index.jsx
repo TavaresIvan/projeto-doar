@@ -1,7 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { Calendar, Clock, MapPin, Trash2, User, RefreshCw, CheckCircle, SquareCheckBig, CalendarPlus } from 'lucide-react';
-import { useState } from 'react';
+import { Calendar, Clock, MapPin, Trash2, User, RefreshCw, CheckCircle, SquareCheckBig, CalendarPlus, MessageCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import RatingModal from '@/Components/RatingModal';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -13,8 +13,44 @@ import SecondaryButton from '@/Components/SecondaryButton';
 export default function Index({ auth, appointments, status }) {
     const isVolunteer = auth.user.profile_type === 'volunteer';
 
+    const [localAppointments, setLocalAppointments] = useState(appointments);
+
+    useEffect(() => {
+        setLocalAppointments(appointments);
+    }, [appointments]);
+
+    // Ouve as mensagens via WebSocket
+    useEffect(() => {
+        const activeIds = appointments
+            .filter(item => item.status === 'matched' || item.status?.value === 'matched')
+            .map(item => item.id);
+
+        activeIds.forEach(id => {
+            window.Echo.private(`chat.${id}`)
+                .listen('MessageSent', (e) => {
+                    console.log(`🔔 Websocket: Mensagem recebida no pedido ${id}!`, e);
+
+                    if (e.message.user_id !== auth.user.id) {
+                        setLocalAppointments(prev => prev.map(app => {
+                            if (app.id === id) {
+                                return {
+                                    ...app,
+                                    unread_messages_count: (app.unread_messages_count || 0) + 1
+                                };
+                            }
+                            return app;
+                        }));
+                    }
+                });
+        });
+
+        return () => {
+            activeIds.forEach(id => window.Echo.leave(`chat.${id}`));
+        };
+    }, [appointments, auth.user.id]);
+
     const [selectedAppointment, setSelectedAppointment] = useState(null);
-    const [schedulingAppointment, setSchedulingAppointment] = useState(null); // Estado do Modal de Agendamento
+    const [schedulingAppointment, setSchedulingAppointment] = useState(null);
 
     // Formulário para enviar a nova data e hora
     const { data, setData, patch, processing, errors, reset, clearErrors } = useForm({
@@ -89,7 +125,7 @@ export default function Index({ auth, appointments, status }) {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {appointments.map((item) => (
+                        {localAppointments.map((item) => (
                             <div key={item.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col justify-between">
                                 <div className="p-6">
                                     <div className="flex justify-between items-start mb-4">
@@ -135,6 +171,21 @@ export default function Index({ auth, appointments, status }) {
 
                                 <div className="p-6 pt-0 mt-auto">
                                     <div className="flex flex-col gap-3">
+                                        {/* Botão do Chat Interno com a Badge */}
+                                        {item.status === 'matched' && (
+                                            <Link
+                                                href={route('chat.show', item.id)}
+                                                className="w-full flex items-center justify-center gap-2 bg-blue-50 text-blue-700 px-4 py-2 rounded-xl font-bold hover:bg-blue-100 transition border border-blue-100"
+                                            >
+                                                <MessageCircle size={18} />
+                                                Abrir Chat Interno
+                                                {item.unread_messages_count > 0 && (
+                                                    <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm">
+                                                        {item.unread_messages_count}
+                                                    </span>
+                                                )}
+                                            </Link>
+                                        )}
 
                                         {/* Botão de Definir Data (Só aparece se tiver voluntário e ainda não tiver data) */}
                                         {item.status === 'matched' && !item.service_date && (
@@ -192,7 +243,7 @@ export default function Index({ auth, appointments, status }) {
                         ))}
                     </div>
 
-                    {appointments.length === 0 && (
+                    {localAppointments.length === 0 && (
                         <div className="text-center py-12 bg-white rounded-2xl border-2 border-dashed border-gray-200 mt-6">
                             <p className="text-gray-500 mb-2">Você ainda não tem nenhum pedido registrado.</p>
                             {!isVolunteer ? (

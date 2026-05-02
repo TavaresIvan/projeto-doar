@@ -64,6 +64,10 @@ class AppointmentService
         return Appointment::with(['volunteer', 'recipient', 'address', 'ratings']) // Carregamos as avaliações
             ->where('volunteer_id', $userId)
             ->orWhere('recipient_id', $userId)
+            ->withCount(['messages as unread_messages_count' => function ($query) use ($userId) {
+                $query->whereNull('read_at')
+                    ->where('user_id', '!=', $userId);
+            }])
             ->orderBy('service_date', 'desc')
             ->get()
             ->map(function ($appointment) use ($userId) {

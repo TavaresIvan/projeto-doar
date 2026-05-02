@@ -90,4 +90,9 @@ class Appointment extends Model
     {
         return $this->belongsTo(Category::class);
     }
+
+    public function messages()
+    {
+        return $this->hasMany(Message::class);
+    }
 }

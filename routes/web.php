@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\RatingController;
 use App\Http\Controllers\BeneficiaryRequestController;
 use App\Http\Controllers\VolunteerWallController;
+use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -58,6 +59,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/wall', [VolunteerWallController::class, 'index'])->name('wall.index');
     // Aceitar (Dar Match) em um pedido do mural
     Route::post('/wall/{appointment}/match', [VolunteerWallController::class, 'match'])->name('wall.match');
+
+    // ==========================================
+    // CHAT INTERNO (Comunicação Pós-Match)
+    // ==========================================
+    Route::get('/appointments/{appointment}/chat', [ChatController::class, 'show'])->name('chat.show');
+    Route::post('/appointments/{appointment}/chat', [ChatController::class, 'store'])->name('chat.store');
+    Route::post('/chat/{appointment}/read', [ChatController::class, 'markAsRead'])->name('chat.read');
 });
 
 require __DIR__ . '/auth.php';
