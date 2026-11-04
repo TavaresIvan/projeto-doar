@@ -7,7 +7,7 @@ export default function Sidebar({ user }) {
 
     const menuItems = [
         {
-            name: 'Dashboard',
+            name: 'Painel Geral',
             href: route('dashboard'),
             icon: <LayoutDashboard size={20} />,
             active: route().current('dashboard'),

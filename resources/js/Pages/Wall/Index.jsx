@@ -41,7 +41,7 @@ export default function Index({ auth, appointments, flash }) {
                                             item.urgency_level === 'medium' ? 'bg-yellow-100 text-yellow-700' : 
                                             'bg-blue-100 text-blue-700'
                                         }`}>
-                                            {item.urgency_level === 'high' ? 'Alta Prioridade' : item.urgency_level}
+                                            {item.urgency_level === 'high' ? 'Alta Prioridade' : item.urgency_level === 'medium' ? 'Média Prioridade' : 'Baixa Prioridade'}
                                         </span>
                                         <span className="text-gray-500 text-xs font-semibold uppercase">{item.category.name}</span>
                                     </div>

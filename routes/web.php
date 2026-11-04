@@ -12,10 +12,15 @@ use Inertia\Inertia;
 
 // 1. Rota Pública
 Route::get('/', function () {
-    return Inertia::render('Welcome');
+    return redirect()->route('login');
 });
 
-// 2. Grupo de Rotas Protegidas
+// 2. Rota pública para check-in via QR Code (Livre de login, mas protegida por criptografia)
+Route::get('/checkin/{appointment}', [AppointmentController::class, 'checkin'])
+    ->name('appointments.checkin')
+    ->middleware('signed');
+
+// 3. Grupo de Rotas Protegidas
 Route::middleware('auth')->group(function () {
 
     // Dashboard

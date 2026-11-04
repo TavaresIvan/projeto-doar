@@ -13,6 +13,8 @@ class Appointment extends Model
 {
     use HasFactory, SoftDeletes;
 
+    protected $appends = ['checkin_url'];
+
     /**
      * Atributos que podem ser preenchidos via requisição (Mass Assignment).
      */
@@ -49,6 +51,18 @@ class Appointment extends Model
         'status' => AppointmentStatus::class,
         'gov_synced_at' => 'datetime',
     ];
+
+    /**
+     * Cria o gerador da URL assinada e gera um link criptografado que se autodestrói em 24 horas
+     */
+    public function getCheckinUrlAttribute()
+    {
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'appointments.checkin',
+            now()->addHours(24),
+            ['appointment' => $this->id]
+        );
+    }
 
     /**
      * Relacionamento: O serviço pertence a um Voluntário (Beneficente).

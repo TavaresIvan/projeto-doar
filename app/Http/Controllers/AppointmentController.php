@@ -106,4 +106,23 @@ class AppointmentController extends Controller
 
         return back()->with('message', 'Data e hora marcadas com sucesso!');
     }
+
+    public function checkin(Appointment $appointment)
+    {
+        // Se já foi concluído antes, só avisa
+        if ($appointment->status->value === 'completed') {
+            return Inertia::render('Appointments/CheckinSuccess', [
+                'message' => 'Este serviço já foi validado anteriormente!'
+            ]);
+        }
+
+        // Se estiver tudo certo, atualiza para completed!
+        $appointment->update([
+            'status' => 'completed'
+        ]);
+
+        return Inertia::render('Appointments/CheckinSuccess', [
+            'message' => 'Check-in realizado com sucesso! O serviço foi marcado como concluído.'
+        ]);
+    }
 }

@@ -9,11 +9,15 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import { QRCodeSVG } from 'qrcode.react';
+import { QrCode } from 'lucide-react';
 
 export default function Index({ auth, appointments, status }) {
     const isVolunteer = auth.user.profile_type === 'volunteer';
 
     const [localAppointments, setLocalAppointments] = useState(appointments);
+
+    const [qrCodeAppointment, setQrCodeAppointment] = useState(null);
 
     useEffect(() => {
         setLocalAppointments(appointments);
@@ -187,15 +191,33 @@ export default function Index({ auth, appointments, status }) {
                                             </Link>
                                         )}
 
-                                        {/* Botão de Definir Data (Só aparece se tiver voluntário e ainda não tiver data) */}
-                                        {item.status === 'matched' && !item.service_date && (
+                                        {/* Botão de Exibir QR Code (Apenas para o Cidadão) */}
+                                        {item.status === 'matched' && item.service_date && !isVolunteer && (
                                             <button
-                                                onClick={() => openScheduleModal(item)}
-                                                className="w-full flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl font-bold hover:bg-indigo-100 transition"
+                                                onClick={() => setQrCodeAppointment(item)}
+                                                className="w-full flex items-center justify-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-purple-700 transition"
                                             >
-                                                <CalendarPlus size={18} />
-                                                Definir Data e Horário
+                                                <QrCode size={18} />
+                                                Exibir Código de Check-in
                                             </button>
+                                        )}
+
+                                        {/* Botão Avaliar (Só aparece APÓS o check-in do voluntário) */}
+                                        {item.status === 'completed' && !item.user_has_rated && (
+                                            <button
+                                                onClick={() => setSelectedAppointment(item)}
+                                                className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-700 transition"
+                                            >
+                                                <CheckCircle size={18} />
+                                                Avaliar Serviço
+                                            </button>
+                                        )}
+
+                                        {item.user_has_rated && (
+                                            <div className="w-full flex items-center justify-center gap-2 py-2 text-sm font-medium text-green-600 bg-green-50 rounded-xl">
+                                                <span>Serviço Avaliado</span>
+                                                <SquareCheckBig size={18} />
+                                            </div>
                                         )}
 
                                         {/* Ações: Cancelar */}
@@ -220,23 +242,6 @@ export default function Index({ auth, appointments, status }) {
                                             </button>
                                         )}
 
-                                        {/* Botão Avaliar (Só aparece se JÁ tiver data marcada) */}
-                                        {(item.status === 'matched' || item.status === 'completed') && item.service_date && !item.user_has_rated && (
-                                            <button
-                                                onClick={() => setSelectedAppointment(item)}
-                                                className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl font-bold hover:bg-blue-700 transition"
-                                            >
-                                                <CheckCircle size={18} />
-                                                {item.status === 'completed' ? 'Avaliar Serviço' : 'Concluir e Avaliar'}
-                                            </button>
-                                        )}
-
-                                        {item.user_has_rated && (
-                                            <div className="w-full flex items-center justify-center gap-2 py-2 text-sm font-medium text-green-600 bg-green-50 rounded-xl">
-                                                <span>Serviço Avaliado</span>
-                                                <SquareCheckBig size={18} />
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -314,6 +319,35 @@ export default function Index({ auth, appointments, status }) {
                         </PrimaryButton>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Modal do QR Code */}
+            <Modal show={qrCodeAppointment !== null} onClose={() => setQrCodeAppointment(null)}>
+                <div className="p-8 flex flex-col items-center text-center">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">
+                        Código de Check-in
+                    </h2>
+                    <p className="text-sm text-gray-500 mb-8">
+                        Mostre este código para o voluntário <b>{qrCodeAppointment?.volunteer?.name}</b> quando ele chegar no local.
+                    </p>
+
+                    <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
+                        {qrCodeAppointment && (
+                            <QRCodeSVG
+                                value={qrCodeAppointment.checkin_url}
+                                size={250}
+                                level={"H"} // Alto nível de correção de erro (fácil de ler)
+                                includeMargin={true}
+                            />
+                        )}
+                    </div>
+
+                    <div className="mt-8 w-full flex justify-end">
+                        <SecondaryButton onClick={() => setQrCodeAppointment(null)}>
+                            Fechar
+                        </SecondaryButton>
+                    </div>
+                </div>
             </Modal>
 
         </AuthenticatedLayout>

@@ -22,7 +22,7 @@ export default function Dashboard({ auth, stats }) {
             user={auth.user}
             header={<h2 className="font-semibold text-xl text-gray-800">Painel Geral</h2>}
         >
-            <Head title="Dashboard" />
+            <Head title="Painel Geral" />
 
             {/* Welcome Message */}
             <div className="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">

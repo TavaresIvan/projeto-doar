@@ -25,11 +25,11 @@ export default function Register() {
 
     return (
         <GuestLayout>
-            <Head title="Register" />
+            <Head title="Cadastro" />
 
             <form onSubmit={submit}>
                 <div>
-                    <InputLabel htmlFor="name" value="Name" />
+                    <InputLabel htmlFor="name" value="Nome" />
 
                     <TextInput
                         id="name"
@@ -46,7 +46,7 @@ export default function Register() {
                 </div>
 
                 <div className="mt-4">
-                    <InputLabel htmlFor="email" value="Email" />
+                    <InputLabel htmlFor="email" value="E-mail" />
 
                     <TextInput
                         id="email"
@@ -77,7 +77,7 @@ export default function Register() {
                 </div>
 
                 <div className="mt-4">
-                    <InputLabel htmlFor="profile_type" value="I want to..." />
+                    <InputLabel htmlFor="profile_type" value="Eu quero..." />
                     <select
                         id="profile_type"
                         name="profile_type"
@@ -87,15 +87,15 @@ export default function Register() {
                         required
                     >
                         {/* Ator 002: Beneficiado [cite: 236] */}
-                        <option value="recipient">Receive Help (Beneficiado)</option>
+                        <option value="recipient">Receber Ajuda (Beneficiado)</option>
                         {/* Ator 001: Beneficente [cite: 236] */}
-                        <option value="volunteer">Offer Help (Beneficente)</option>
+                        <option value="volunteer">Oferecer Ajuda (Beneficente)</option>
                     </select>
                     <InputError message={errors.profile_type} className="mt-2" />
                 </div>
 
                 <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
+                    <InputLabel htmlFor="password" value="Senha" />
 
                     <TextInput
                         id="password"
@@ -114,7 +114,7 @@ export default function Register() {
                 <div className="mt-4">
                     <InputLabel
                         htmlFor="password_confirmation"
-                        value="Confirm Password"
+                        value="Confirmar Senha"
                     />
 
                     <TextInput
@@ -141,11 +141,11 @@ export default function Register() {
                         href={route('login')}
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
-                        Already registered?
+                        Já possui cadastro?
                     </Link>
 
                     <PrimaryButton className="ms-4" disabled={processing}>
-                        Register
+                        Cadastrar
                     </PrimaryButton>
                 </div>
             </form>
