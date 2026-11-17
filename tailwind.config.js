@@ -27,7 +27,7 @@ export default {
                 heading: ['"Plus Jakarta Sans"', ...defaultTheme.fontFamily.sans],
             },
             colors: {
-                border: 'var(--border)',
+                border: 'color-mix(in srgb, var(--border) calc(100% * <alpha-value>), transparent)',
                 input: 'var(--input)',
                 ring: 'var(--ring)',
                 background: 'var(--background)',
@@ -37,7 +37,7 @@ export default {
                     foreground: 'var(--primary-foreground)',
                 },
                 secondary: {
-                    DEFAULT: 'var(--secondary)',
+                    DEFAULT: 'color-mix(in srgb, var(--secondary) calc(100% * <alpha-value>), transparent)',
                     foreground: 'var(--secondary-foreground)',
                 },
                 destructive: {
@@ -45,7 +45,7 @@ export default {
                     foreground: 'var(--destructive-foreground)',
                 },
                 muted: {
-                    DEFAULT: 'var(--muted)',
+                    DEFAULT: 'color-mix(in srgb, var(--muted) calc(100% * <alpha-value>), transparent)',
                     foreground: 'var(--muted-foreground)',
                 },
                 accent: {
@@ -57,7 +57,7 @@ export default {
                     foreground: 'var(--popover-foreground)',
                 },
                 card: {
-                    DEFAULT: 'var(--card)',
+                    DEFAULT: 'color-mix(in srgb, var(--card) calc(100% * <alpha-value>), transparent)',
                     foreground: 'var(--card-foreground)',
                 },
                 'warm-accent': {

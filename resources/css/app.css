@@ -10,7 +10,7 @@
          * ========================================== */
 
         /* 1. Base Neutra (Subtom Azulado / Slate) */
-        --background: #F8FAFC;
+        --background: #F1F5F9;
         --foreground: #0F172A;
 
         --card: #FFFFFF;
@@ -22,8 +22,8 @@
         --muted: #F1F5F9;
         --muted-foreground: #475569;
 
-        --border: #E2E8F0;
-        --input: #E2E8F0;
+        --border: #CBD5E1;
+        --input: #CBD5E1;
 
         /* 2. Ações & Personalidade (Os 10%) */
         --primary: #2563EB;

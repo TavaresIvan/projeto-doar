@@ -1,62 +1,103 @@
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Link } from '@inertiajs/react';
-import { LayoutDashboard, HeartHandshake, Search, CalendarCheck } from 'lucide-react';
+import {
+    LayoutDashboard,
+    HeartHandshake,
+    Search,
+    CalendarCheck,
+} from 'lucide-react';
 
-export default function Sidebar({ user }) {
-    // Verifica o tipo de perfil
+export default function Sidebar({ user, collapsed = false }) {
     const isVolunteer = user.profile_type === 'volunteer';
 
     const menuItems = [
         {
             name: 'Painel Geral',
             href: route('dashboard'),
-            icon: <LayoutDashboard size={20} />,
+            icon: LayoutDashboard,
             active: route().current('dashboard'),
-            show: true
+            show: true,
         },
-        // 1. O Cidadão pede ajuda (Logo, mostramos apenas se NÃO for voluntário)
         {
             name: 'Pedir Ajuda',
             href: route('requests.create'),
-            icon: <HeartHandshake size={20} />,
+            icon: HeartHandshake,
             active: route().current('requests.create'),
-            show: !isVolunteer
+            show: !isVolunteer,
         },
-        // 2. O Voluntário acessa o Mural (Mostramos apenas se FOR voluntário)
         {
             name: 'Mural de Oportunidades',
             href: route('wall.index'),
-            icon: <Search size={20} />,
+            icon: Search,
             active: route().current('wall.index'),
-            show: isVolunteer
+            show: isVolunteer,
         },
-        // 3. Ambos possuem histórico, mas podemos mudar o nome dinamicamente
         {
             name: isVolunteer ? 'Meus Atendimentos' : 'Meus Pedidos',
             href: route('appointments.index'),
-            icon: <CalendarCheck size={20} />,
+            icon: CalendarCheck,
             active: route().current('appointments.index'),
-            show: true
+            show: true,
         },
     ];
 
     return (
-        <aside className="hidden sm:flex w-64 flex-col bg-white border-r border-gray-100 shadow-sm min-h-screen sticky top-0">
-            <nav className="flex-1 mt-6 px-4 space-y-1">
-                {menuItems.filter(item => item.show).map((item) => (
-                    <Link
-                        key={item.name}
-                        href={item.href}
-                        className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${item.active
-                                ? 'bg-blue-50 text-blue-700 shadow-sm font-semibold'
-                                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                            }`}
-                    >
-                        <span className={item.active ? 'text-blue-600' : 'text-gray-400'}>
-                            {item.icon}
-                        </span>
-                        {item.name}
-                    </Link>
-                ))}
+        <aside
+            className={`hidden sm:flex ${
+                collapsed ? 'w-20' : 'w-64'
+            } flex-col bg-card border-r border-border min-h-screen sticky top-0 transition-all duration-200`}
+        >
+            {/* Topo da Sidebar: Logotipo Oficial */}
+            <div className="h-16 flex items-center px-5 border-b border-border shrink-0">
+                <Link
+                    href={route('dashboard')}
+                    className="flex items-center focus:outline-none"
+                >
+                    {collapsed ? (
+                        <ApplicationLogo
+                            variant="compact"
+                            className="h-9 w-9"
+                        />
+                    ) : (
+                        <ApplicationLogo
+                            variant="full"
+                            className="h-10 w-auto max-w-[180px]"
+                        />
+                    )}
+                </Link>
+            </div>
+
+            {/* Navegação Lateral */}
+            <nav className="flex-1 py-6 px-3 space-y-1.5">
+                {menuItems
+                    .filter((item) => item.show)
+                    .map((item) => {
+                        const Icon = item.icon;
+                        return (
+                            <Link
+                                key={item.name}
+                                href={item.href}
+                                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-r-lg text-sm transition-all duration-150 ${
+                                    item.active
+                                        ? 'bg-secondary text-primary font-semibold border-l-4 border-primary shadow-sm'
+                                        : 'text-muted-foreground hover:bg-muted hover:text-foreground border-l-4 border-transparent font-medium'
+                                }`}
+                            >
+                                <Icon
+                                    className={`h-5 w-5 shrink-0 ${
+                                        item.active
+                                            ? 'text-primary'
+                                            : 'text-muted-foreground'
+                                    }`}
+                                />
+                                {!collapsed && (
+                                    <span className="truncate">
+                                        {item.name}
+                                    </span>
+                                )}
+                            </Link>
+                        );
+                    })}
             </nav>
         </aside>
     );

@@ -20,6 +20,11 @@ import {
     GraduationCap,
     Wrench,
     Laptop,
+    ShoppingBag,
+    Car,
+    Home,
+    BookOpen,
+    Sparkles,
     Inbox,
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
@@ -142,7 +147,7 @@ export default function Index({ auth, appointments, status }) {
         canceled: { label: 'Cancelado', variant: 'critical' },
     };
 
-    // Seleciona um ícone contextual baseado no título/categoria do pedido
+    // Seleciona um ícone contextual variado baseado no título/categoria/ID do pedido
     const getCategoryIcon = (item) => {
         const text = `${item.service_name || ''} ${item.category?.name || ''}`.toLowerCase();
         if (
@@ -150,18 +155,30 @@ export default function Index({ auth, appointments, status }) {
             text.includes('médic') ||
             text.includes('psic') ||
             text.includes('enferm') ||
-            text.includes('consulta')
+            text.includes('consulta') ||
+            text.includes('remédio') ||
+            text.includes('terapia')
         ) {
             return Stethoscope;
         }
-        if (text.includes('jurídic') || text.includes('advog') || text.includes('lei')) {
+        if (
+            text.includes('jurídic') ||
+            text.includes('advog') ||
+            text.includes('lei') ||
+            text.includes('document') ||
+            text.includes('inss')
+        ) {
             return Scale;
         }
         if (
             text.includes('aula') ||
             text.includes('educa') ||
             text.includes('reforço') ||
-            text.includes('curso')
+            text.includes('curso') ||
+            text.includes('inglês') ||
+            text.includes('matemática') ||
+            text.includes('estudo') ||
+            text.includes('leitura')
         ) {
             return GraduationCap;
         }
@@ -170,7 +187,11 @@ export default function Index({ auth, appointments, status }) {
             text.includes('hidráulic') ||
             text.includes('reparo') ||
             text.includes('manuten') ||
-            text.includes('conserto')
+            text.includes('conserto') ||
+            text.includes('encanamento') ||
+            text.includes('pintura') ||
+            text.includes('torneira') ||
+            text.includes('chuveiro')
         ) {
             return Wrench;
         }
@@ -178,11 +199,52 @@ export default function Index({ auth, appointments, status }) {
             text.includes('computador') ||
             text.includes('tecnolog') ||
             text.includes('internet') ||
-            text.includes('informática')
+            text.includes('informática') ||
+            text.includes('celular') ||
+            text.includes('notebook') ||
+            text.includes('formata')
         ) {
             return Laptop;
         }
-        return HeartHandshake;
+        if (
+            text.includes('compra') ||
+            text.includes('mercado') ||
+            text.includes('cesta') ||
+            text.includes('alimento') ||
+            text.includes('feira')
+        ) {
+            return ShoppingBag;
+        }
+        if (
+            text.includes('transporte') ||
+            text.includes('carona') ||
+            text.includes('mudança') ||
+            text.includes('frete') ||
+            text.includes('levar')
+        ) {
+            return Car;
+        }
+        if (
+            text.includes('casa') ||
+            text.includes('limpeza') ||
+            text.includes('jardim') ||
+            text.includes('doméstic') ||
+            text.includes('organiza')
+        ) {
+            return Home;
+        }
+
+        // Fallback variado por categoria/id para evitar repetição idêntica na lista
+        const fallbackIcons = [
+            HeartHandshake,
+            BookOpen,
+            Sparkles,
+            Wrench,
+            Stethoscope,
+            GraduationCap,
+        ];
+        const seed = Number(item.category_id || item.id || 0);
+        return fallbackIcons[seed % fallbackIcons.length];
     };
 
     // Extrai as iniciais de um nome (ex: "Maria Silva" -> "MS")
@@ -300,7 +362,6 @@ export default function Index({ auth, appointments, status }) {
                             {!isVolunteer ? (
                                 <Button asChild variant="default">
                                     <Link href={route('requests.create')}>
-                                        <Plus className="h-4 w-4" />
                                         + Nova Solicitação
                                     </Link>
                                 </Button>
@@ -339,7 +400,7 @@ export default function Index({ auth, appointments, status }) {
                                 return (
                                     <div
                                         key={item.id}
-                                        className="bg-card border border-border rounded-lg p-4 hover:border-primary/40 transition-colors shadow-sm"
+                                        className="bg-card border border-border rounded-lg p-4 shadow-sm hover:shadow-md hover:border-primary/40 transition-all"
                                     >
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
                                             {/* Bloco 1: Pedido & Local */}
@@ -424,7 +485,7 @@ export default function Index({ auth, appointments, status }) {
                                                 {isVolunteer ? (
                                                     item.recipient ? (
                                                         <div className="flex items-center gap-2 min-w-0">
-                                                            <div className="h-6 w-6 rounded-full bg-muted text-foreground text-xs font-medium flex items-center justify-center shrink-0 border border-border">
+                                                            <div className="h-6 w-6 rounded-full bg-secondary text-primary text-xs font-semibold flex items-center justify-center shrink-0">
                                                                 {getInitials(
                                                                     item
                                                                         .recipient
@@ -446,7 +507,7 @@ export default function Index({ auth, appointments, status }) {
                                                     )
                                                 ) : item.volunteer ? (
                                                     <div className="flex items-center gap-2 min-w-0">
-                                                        <div className="h-6 w-6 rounded-full bg-muted text-foreground text-xs font-medium flex items-center justify-center shrink-0 border border-border">
+                                                        <div className="h-6 w-6 rounded-full bg-secondary text-primary text-xs font-semibold flex items-center justify-center shrink-0">
                                                             {getInitials(
                                                                 item.volunteer
                                                                     .name
@@ -676,8 +737,7 @@ export default function Index({ auth, appointments, status }) {
                                             <Link
                                                 href={route('requests.create')}
                                             >
-                                                <Plus className="h-4 w-4" />+
-                                                Nova Solicitação
+                                                + Nova Solicitação
                                             </Link>
                                         </Button>
                                     ) : (
