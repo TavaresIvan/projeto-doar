@@ -7,6 +7,7 @@ use App\Events\MessageSent;
 use App\Models\Message;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class ChatController extends Controller
@@ -26,8 +27,13 @@ class ChatController extends Controller
         // Carrega as mensagens ordenadas da mais antiga para a mais nova
         $messages = $appointment->messages()->with('user:id,name')->orderBy('created_at', 'asc')->get();
 
-        // Carrega dados do agendamento para o cabeçalho do chat
-        $appointment->load(['recipient:id,name', 'volunteer:id,name']);
+        // Carrega dados do agendamento para o cabeçalho e resumo lateral do chat
+        $appointment->load([
+            'recipient:id,name',
+            'volunteer:id,name',
+            'address',
+            'category:id,name',
+        ]);
 
         return Inertia::render('Chat/Show', [
             'appointment' => $appointment,
@@ -51,8 +57,12 @@ class ChatController extends Controller
             'content' => $validated['content'],
         ]);
 
-        // DISPARA O EVENTO PARA O WEBSOCKET
-        event(new MessageSent($message));
+        // DISPARA O EVENTO PARA O WEBSOCKET (resiliente caso o Reverb esteja offline)
+        try {
+            broadcast(new MessageSent($message));
+        } catch (\Throwable $e) {
+            Log::warning('Reverb offline ao transmitir mensagem: ' . $e->getMessage());
+        }
 
         return back();
     }
